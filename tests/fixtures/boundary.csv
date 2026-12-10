@@ -1,0 +1,7 @@
+Date,ServiceName,CostInBillingCurrency
+2026-05-01,Exact,0.40
+2026-05-01,Exact,0.60
+2026-05-01,Above,0.1
+2026-05-01,Above,0.900000000000000000000000000001
+2026-05-01,Credit,1.50
+2026-05-01,Credit,-0.60
