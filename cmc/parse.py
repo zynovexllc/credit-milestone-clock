@@ -13,7 +13,7 @@ DATE_COLUMNS = ("Date", "UsageDate")
 SERVICE_COLUMNS = ("ServiceName", "MeterCategory")
 COST_COLUMNS = ("CostUSD", "CostInBillingCurrency", "PreTaxCost", "Cost")
 CURRENCY_COLUMNS = ("BillingCurrencyCode", "BillingCurrency", "CurrencyCode", "Currency")
-DECLARABLE_STATES = frozenset({"已开通", "内部估计起算", "官方确认获授"})
+DECLARABLE_STATES = frozenset({"enabled", "estimated_start", "award_confirmed"})
 ZERO = Decimal(0)
 
 

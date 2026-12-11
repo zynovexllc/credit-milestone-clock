@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "credit-milestone-clock"
-version = "0.1.0"
+version = "0.2.0"
 description = "Offline CLI that checks an Azure Cost Management CSV export against a conservative credit-milestone reading."
 readme = "README.md"
 requires-python = ">=3.8"
