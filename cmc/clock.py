@@ -8,10 +8,10 @@ from fractions import Fraction
 from .parse import ZERO, add_amounts
 
 
-RECONCILED = "已核账"
-USED = "已真实用"
+RECONCILED = "reconciled"
+USED = "used"
 PENDING = "pending"
-UNSETTLED_PENDING = "待入账"
+UNSETTLED_PENDING = "awaiting_billing"
 
 
 @dataclass(frozen=True)

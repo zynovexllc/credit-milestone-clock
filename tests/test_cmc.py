@@ -57,9 +57,9 @@ class ClockTests(unittest.TestCase):
     def test_strict_threshold_and_exact_daily_aggregation(self):
         report = calculate(read_export(FIXTURES / "boundary.csv"), MAY_1, Settings(min_services=1, lag=0))
         entries = report["daily"][0]["services"]
-        self.assertEqual(entries["Exact"], {"cost": Decimal("1.00"), "state": "已真实用"})
+        self.assertEqual(entries["Exact"], {"cost": Decimal("1.00"), "state": "used"})
         self.assertEqual(entries["Above"], {
-            "cost": Decimal("1.000000000000000000000000000001"), "state": "已核账",
+            "cost": Decimal("1.000000000000000000000000000001"), "state": "reconciled",
         })
         self.assertEqual(entries["Credit"]["cost"], Decimal("0.90"))
         self.assertEqual(report["daily"][0]["qualified_services"], ["Above"])
@@ -122,22 +122,22 @@ class ClockTests(unittest.TestCase):
         observed, pending = report["daily"][-2:]
         self.assertFalse(observed["settled"])
         self.assertEqual(observed["qualified_services"], ["A"])
-        self.assertEqual(observed["services"]["A"]["state"], "已核账")
-        self.assertEqual(observed["services"]["B"], {"cost": None, "state": "待入账"})
-        self.assertEqual(pending["services"]["A"], {"cost": None, "state": "待入账"})
+        self.assertEqual(observed["services"]["A"]["state"], "reconciled")
+        self.assertEqual(observed["services"]["B"], {"cost": None, "state": "awaiting_billing"})
+        self.assertEqual(pending["services"]["A"], {"cost": None, "state": "awaiting_billing"})
         self.assertEqual(report["streak"]["days"], 3)
         self.assertEqual(report["settled_through"], date(2026, 5, 4))
 
     def test_declarations_only_supply_states_without_billing_evidence(self):
         declarations = read_declarations(FIXTURES / "states.json")
         report = calculate(read_export(FIXTURES / "boundary.csv"), date(2026, 5, 2), declarations=declarations)
-        self.assertEqual(report["services"]["Above"]["state"], "已核账")
+        self.assertEqual(report["services"]["Above"]["state"], "reconciled")
         self.assertEqual(report["declaration_conflicts"], {
-            "Above": {"declared_state": "已开通", "bill_state": "已核账", "date": MAY_1},
+            "Above": {"declared_state": "enabled", "bill_state": "reconciled", "date": MAY_1},
         })
         for name in ("Future Service", "Estimated Service", "Granted Service"):
             self.assertEqual(report["services"][name]["state"], declarations[name])
-            self.assertEqual(report["daily"][-1]["services"][name], {"cost": None, "state": "待入账"})
+            self.assertEqual(report["daily"][-1]["services"][name], {"cost": None, "state": "awaiting_billing"})
 
     def test_risk_and_forecast_use_settled_days_with_inclusive_cutoffs(self):
         costs = {}
@@ -189,7 +189,7 @@ class ClockTests(unittest.TestCase):
             date(2026, 5, 2): {"GitHub": Decimal("3.00")},
             date(2026, 5, 4): {"Bing": Decimal("4.00")},
         }
-        report = calculate(costs, date(2026, 5, 5), Settings(lag=0), {"Declared": "已开通"})
+        report = calculate(costs, date(2026, 5, 5), Settings(lag=0), {"Declared": "enabled"})
         self.assertEqual(report["high_risk"], {})
         self.assertEqual(report["next_day"]["warnings"], {})
         self.assertEqual(report["next_day"]["insufficient_evidence"], {
@@ -206,7 +206,7 @@ class ClockTests(unittest.TestCase):
         report = calculate(costs, day, Settings(lag=0))
         self.assertEqual(report["daily"][-1]["services"], {
             "Bing": {"cost": None, "state": "pending"},
-            "GitHub": {"cost": Decimal("0.00"), "state": "已真实用"},
+            "GitHub": {"cost": Decimal("0.00"), "state": "used"},
         })
         self.assertEqual(report["high_risk"], {
             "GitHub": [{"date": day, "cost": Decimal("0.00"), "has_cost_row": True}],
@@ -265,13 +265,13 @@ class CliTests(unittest.TestCase):
         })
         self.assertEqual(report["settings"]["risk_threshold"], "1.25")
         self.assertEqual(report["monthly"]["target_daily_rate"], "200.000000")
-        self.assertEqual(report["declaration_conflicts"]["Above"]["bill_state"], "已核账")
+        self.assertEqual(report["declaration_conflicts"]["Above"]["bill_state"], "reconciled")
 
     def test_text_output_contains_pending_and_monthly_comparison(self):
         result = self.run_cli("boundary.csv", "--as-of", "2026-05-02")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("2026-05-02 (unsettled)", result.stdout)
-        self.assertIn("Above: 待入账 (待证)", result.stdout)
+        self.assertIn("Above: awaiting_billing (no data)", result.stdout)
         self.assertIn("Target $3000/month | $100.000000/day", result.stdout)
 
     def test_settled_missing_cost_is_null_in_json_and_pending_in_text(self):
@@ -286,7 +286,7 @@ class CliTests(unittest.TestCase):
 
         result = self.run_cli("rotation.csv", *options)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("B: pending (待证)", result.stdout)
+        self.assertIn("B: pending (no data)", result.stdout)
         self.assertIn("blocked_by_pending: A (2026-05-04 UTC)", result.stdout)
         self.assertIn("Settled days with pending evidence: 30", result.stdout)
 

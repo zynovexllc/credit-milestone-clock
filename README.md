@@ -43,7 +43,7 @@ The report date defaults to today (UTC). Use `--as-of YYYY-MM-DD` to replay a pa
 
 Amounts must be in USD. If you use a cost column other than `CostUSD`, CMC rejects the file when a currency column (`BillingCurrencyCode`, `BillingCurrency`, `CurrencyCode`, `Currency`) names another currency. If your export has no currency column, check the currency yourself.
 
-The optional `--declare` file is a UTF-8 JSON object that maps service names (as they appear in the export) to one of three states you assert yourself: `已开通`, `内部估计起算`, `官方确认获授`.
+The optional `--declare` file is a UTF-8 JSON object that maps service names (as they appear in the export) to one of three states you assert yourself: `enabled`, `estimated_start`, `award_confirmed`.
 
 ### Options
 
@@ -79,16 +79,16 @@ Streak group: Example Compute, Example Database, Example Storage
 Daily UTC results
 ...
 2026-05-04 (settled) | above threshold: Example Compute, Example Storage
-  Example Compute: 已核账 ($4.00)
-  Example Database: 已真实用 ($1.00)
-  Example Queue: 已真实用 ($0.30)
-  Example Storage: 已核账 ($2.50)
-  Example Search: pending (待证)
+  Example Compute: reconciled ($4.00)
+  Example Database: used ($1.00)
+  Example Queue: used ($0.30)
+  Example Storage: reconciled ($2.50)
+  Example Search: pending (no data)
 ...
 Service states
-  Example Compute: 已核账 (2026-05-05, $4.20)
-  Example Search: 内部估计起算 (declared)
-  Conflict for Example Compute: declared 已开通, used 已核账 from 2026-05-05
+  Example Compute: reconciled (2026-05-05, $4.20)
+  Example Search: estimated_start (declared)
+  Conflict for Example Compute: declared enabled, billing shows reconciled from 2026-05-05
 
 High reset risk (last 3 settled days, ≤ $1.20)
   Example Database: 2026-05-03 $0.90, 2026-05-04 $1.00, 2026-05-05 $1.15
@@ -102,13 +102,13 @@ CMC uses seven state labels. Four are derived from your billing rows; three are 
 
 | State | Meaning | Where it comes from |
 | --- | --- | --- |
-| `已核账` | Reconciled. The service has a cost row above the threshold. | Cost row |
-| `已真实用` | Used. The service has a cost row, but at or below the threshold. | Cost row |
-| `待入账` | Awaiting billing. No row yet for a date still inside the unsettled window (`--lag`). | Missing row, unsettled date |
-| `pending` (shown as `待证`) | Evidence missing. No row for a date that should already be settled. CMC never treats a missing row as zero; the JSON cost is `null`. A real `$0.00` row is an observed cost, not `pending`. | Missing row, settled date |
-| `已开通` | Enabled, as you declare it. | Your declaration |
-| `内部估计起算` | Internal estimate that the clock has started, as you declare it. | Your declaration |
-| `官方确认获授` | Award confirmed by Microsoft, as you declare it. | Your declaration |
+| `reconciled` | Reconciled. The service has a cost row above the threshold. | Cost row |
+| `used` | Used. The service has a cost row, but at or below the threshold. | Cost row |
+| `awaiting_billing` | Awaiting billing. No row yet for a date still inside the unsettled window (`--lag`). | Missing row, unsettled date |
+| `pending` (cost shown as `no data`) | Evidence missing. No row for a date that should already be settled. CMC never treats a missing row as zero; the JSON cost is `null`. A real `$0.00` row is an observed cost, not `pending`. | Missing row, settled date |
+| `enabled` | Enabled, as you declare it. | Your declaration |
+| `estimated_start` | Internal estimate that the clock has started, as you declare it. | Your declaration |
+| `award_confirmed` | Award confirmed by Microsoft, as you declare it. | Your declaration |
 
 The first four appear in the daily view. A service's overall state is its most recent billing state, or your declaration if it has no cost rows. When a declaration disagrees with billing, CMC uses billing and lists the conflict.
 

@@ -39,9 +39,9 @@ def render_json(report):
 
 def _forecast_details(forecast):
     minimum = forecast["minimum_daily_cost"]
-    details = f"7-day minimum {_money(minimum) if minimum is not None else '待证'}"
+    details = f"7-day minimum {_money(minimum) if minimum is not None else 'no data'}"
     if forecast.get("insufficient_evidence"):
-        return f"{details}, projected 待证 (insufficient_evidence)"
+        return f"{details}, projected no data (insufficient_evidence)"
     return (
         f"{details}, trend {_money(forecast['trend_per_day'])}/day, "
         f"projected {_money(forecast['projected_cost'])}"
@@ -70,7 +70,7 @@ def render_text(report):
         qualifying = ", ".join(day["qualified_services"]) or "none observed"
         lines.append(f"{day['date']} ({settlement}) | above threshold: {qualifying}")
         for name, entry in day["services"].items():
-            details = "待证" if entry["cost"] is None else _money(entry["cost"])
+            details = "no data" if entry["cost"] is None else _money(entry["cost"])
             lines.append(f"  {name}: {entry['state']} ({details})")
 
     lines.extend(["", "Service states"])
@@ -81,7 +81,7 @@ def render_text(report):
     for name, conflict in report["declaration_conflicts"].items():
         lines.append(
             f"  Conflict for {name}: declared {conflict['declared_state']}, "
-            f"used {conflict['bill_state']} from {conflict['date']}"
+            f"billing shows {conflict['bill_state']} from {conflict['date']}"
         )
 
     risks = report["high_risk"]
